@@ -1,23 +1,13 @@
-sudo /usr/local/bin/tor-unlock.sh && sudo systemctl restart NetworkManager
+sudo sed -i '/VirtualAddrNetworkIPv4/d; /AutomapHostsOnResolve/d; /TransPort/d; /DNSPort/d' /etc/tor/torrc
 
+printf "\nVirtualAddrNetworkIPv4 10.192.0.0/10\nAutomapHostsOnResolve 1\nTransPort 127.0.0.1:9040 IsolateClientAddr IsolateClientProtocol IsolateDestAddr IsolateDestPort\nDNSPort 127.0.0.1:9053\n" | sudo tee -a /etc/tor/torrc
 
-sudo apt update && sudo apt install -y tor
+sudo tor --verify-config
 
-sudo nano /etc/tor/torrc
-
-VirtualAddrNetworkIPv4 10.192.0.0/10
-AutomapHostsOnResolve 1
-TransPort 127.0.0.1:9040 IsolateClientAddr IsolateClientProtocol IsolateDestAddr IsolateDestPort
-DNSPort 127.0.0.1:9053
-
-sudo sed -i 's/5353/9053/g' /usr/local/bin/tor-lock.sh
-
-sudo systemctl restart tor && sleep 10
+sudo systemctl restart tor
 
 sudo ss -tlunp | grep tor
 
-echo "nameserver 127.0.0.1" | sudo tee /etc/resolv.conf
 sudo /usr/local/bin/tor-lock.sh
 
 curl https://torproject.org
-
