@@ -1,6 +1,1 @@
-echo "nameserver 1.1.1.1" | sudo tee /etc/resolv.conf
-
-curl ifconfig.me
-
-sudo journalctl -u tor@default -n 15 --no-pager
-
+sudo sysctl -w net.ipv4.conf.all.route_localnet=1 && sudo iptables -t nat -F && sudo iptables -t nat -A OUTPUT -m owner --uid-owner $(id -u debian-tor) -j RETURN && sudo iptables -t nat -A OUTPUT -p udp --dport 53 -j DNAT --to-destination 127.0.0.1:9053 && sudo iptables -t nat -A OUTPUT -p tcp --dport 53 -j DNAT --to-destination 127.0.0.1:9053 && sudo iptables -t nat -A OUTPUT -p tcp -j DNAT --to-destination 127.0.0.1:9040 && sudo iptables -I OUTPUT -d 127.0.0.1 -j ACCEPT && curl ifconfig.me
