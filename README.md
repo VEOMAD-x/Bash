@@ -66,3 +66,5 @@ echo "[-] تم إيقاف التوجيه وإعادة الاتصال المبا�
 
 sudo chmod +x /usr/local/bin/tor-unlock.sh
 
+sudo update-alternatives --set iptables /usr/sbin/iptables-nft
+sudo update-alternatives --set ip6tables /usr/sbin/ip6tables-nft
