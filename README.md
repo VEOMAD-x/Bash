@@ -1,1 +1,90 @@
-sudo sysctl -w net.ipv4.conf.all.route_localnet=1 && sudo iptables -t nat -F && sudo iptables -t nat -A OUTPUT -m owner --uid-owner $(id -u debian-tor) -j RETURN && sudo iptables -t nat -A OUTPUT -p udp --dport 53 -j DNAT --to-destination 127.0.0.1:9053 && sudo iptables -t nat -A OUTPUT -p tcp --dport 53 -j DNAT --to-destination 127.0.0.1:9053 && sudo iptables -t nat -A OUTPUT -p tcp -j DNAT --to-destination 127.0.0.1:9040 && sudo iptables -I OUTPUT -d 127.0.0.1 -j ACCEPT && curl ifconfig.me
+
+المرحلة 1: تثبيت بوابة Whonix-Gateway
+
+مكان التنفيذ: الطرفية (Terminal) في نظام فيدورا الأساسي (Fedora Host)
+1. حمّل أرشيف Whonix-Gateway CLI الخاص بـ KVM من صفحة Whonix KVM.
+2. افتح الطرفية داخل مجلد التنزيلات في فيدورا ونفذ الأوامر التالية:
+bash
+# فك الضغط عن الملف المحمل
+tar -xvf Whonix-Gateway*.libvirt.xz
+
+# تعريف الشبكة الخارجية والداخلية المعزولة
+sudo virsh -c qemu:///system net-define Whonix_external*.xml
+sudo virsh -c qemu:///system net-define Whonix_internal*.xml
+
+# تشغيل الشبكات وجعلها تعمل تلقائياً
+sudo virsh -c qemu:///system net-start Whonix-External
+sudo virsh -c qemu:///system net-autostart Whonix-External
+sudo virsh -c qemu:///system net-start Whonix-Internal
+sudo virsh -c qemu:///system net-autostart Whonix-Internal
+
+# نقل ملف القرص الصلب وتعريف البوابة في Virt-Manager
+sudo mv Whonix-Gateway*.qcow2 /var/lib/libvirt/images/Whonix-Gateway.qcow2
+sudo virsh -c qemu:///system define Whonix-Gateway*.xml
+Use code with caution.
+
+المرحلة 2: عزل نظام كالي عن النظام الأساسي
+
+مكان التنفيذ: واجهة برنامج Virt-Manager داخل فيدورا (بدون أوامر)
+تأكد أن جهاز Kali Linux مغلق تماماً (Shut Off)، ثم افتح نافذته واضغط على أيقونة المعلومات (i) في الأعلى، وطبق التالي:
+1. عزل الشبكة (الأهم):
+	• اختر NIC من القائمة الجانبية.
+	• غيّر خيار Network source إلى: Virtual network 'Whonix-Internal' : Isolated network.
+	• اضغط Apply.
+2. منع النسخ واللصق ومشاركة الملفات:
+	• ابحث عن Channel (spice) في القائمة الجانبية واضغط Remove لحذفه.
+3. تقليل سطح الهجوم (اختياري ومستحسن):
+	• احذف Sound و USB Redirector بالضغط على Remove.
+4. توفير الرام (اختياري):
+	• اذهب إلى جهاز Whonix-Gateway في Virt-Manager، ومن إعدادات Memory خفّض الرام إلى 512 MB أو 768 MB.
+
+المرحلة 3: تشغيل البوابة وضبط الشبكة الثابتة في كالي
+
+
+الخطوة أ: تشغيل البوابة
+
+مكان التنفيذ: شاشة جهاز Whonix-Gateway داخل Virt-Manager
+1. شغّل جهاز Whonix-Gateway.
+2. سجل الدخول بالبيانات الافتراضية:
+	• اسم المستخدم: user
+	• كلمة المرور: changeme
+3. انتظر حتى تنتهي أداة الاتصال من تحميل شبكة Tor وتظهر رسالة: Bootstrapped 100% (اتركها تعمل في الخلفية).
+
+الخطوة ب: ضبط IP ثابت وتغيير التوقيت
+
+مكان التنفيذ: الطرفية (Terminal) داخل نظام Kali Linux
+1. شغّل جهاز Kali Linux وافتح الطرفية بداخله.
+2. تحقق أولاً من اسم الاتصال النشط وكرت الشبكة:
+bash
+nmcli con show
+Use code with caution.
+(غالباً سيكون اسم الاتصال "Wired connection 1").
+3. طبّق إعدادات الـ IP الثابت والـ DNS مباشرة عبر NetworkManager (هذا يمنع تعارض النظام الحديث مع الملفات القديمة):
+bash
+sudo nmcli con mod "Wired connection 1" ipv4.addresses 10.152.152.11/18 ipv4.gateway 10.152.152.10 ipv4.dns 10.152.152.10 ipv4.method manual
+sudo nmcli con up "Wired connection 1"
+Use code with caution.
+4. اضبط المنطقة الزمنية على التوقيت العالمي (UTC) لمنع كشف موقعك الجغرافي من خلال الساعة:
+bash
+sudo timedatectl set-timezone UTC
+Use code with caution.
+
+المرحلة 4: اختبارات التأكد من نجاح العزل وعدم التسريب
+
+مكان التنفيذ: الطرفية (Terminal) داخل نظام Kali Linux
+نفذ هذه الأوامر الثلاثة للتحقق من نجاح العملية:
+1. فحص اتصال Tor (الرابط الصحيح):
+bash
+curl -s https://check.torproject.org/api/ip
+Use code with caution.
+• النتيجة الصحيحة: يجب أن يظهر {"IsTor":true,"IP":"..."} مع عنوان IP أجنبي تابع لعقدة Tor.
+2. فحص تسريب الـ DNS:
+bash
+nslookup whoami.akamai.net
+Use code with caution.
+• النتيجة الصحيحة: يظهر Server: 10.152.152.10 وعنوان خارجي تابع لشبكة Tor.
+3. فحص حظر البروتوكولات غير المدعومة (UDP/ICMP):
+bash
+ping -c 3 8.8.8.8
+Use code with caution.
+• النتيجة الصحيحة: يجب أن يفشل الاتصال (100% packet loss)؛ فشل الـ Ping يثبت أن بوابة Whonix تحظر أي اتصال خارج مسار Tor.
