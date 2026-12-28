@@ -130,4 +130,16 @@ sudo virsh -c qemu:///system net-autostart Whonix-External
 sudo virsh -c qemu:///system net-start Whonix-Internal
 sudo virsh -c qemu:///system net-autostart Whonix-Internal
 
+# 1. نقل صورة القرص الصلب للبوابة (تجاهل الخطأ إن كنت نقلتها مسبقاً)
+sudo mv ~/Downloads/Whonix-Gateway-CLI-*.qcow2 /var/lib/libvirt/images/Whonix-Gateway.qcow2 2>/dev/null
+
+# 2. تحديث مسار الصورة وتعريف البوابة في Virt-Manager
+sed -i 's|Whonix-Gateway-CLI-18.2.4.3.Intel_AMD64.qcow2|Whonix-Gateway.qcow2|g' ~/Downloads/Whonix-Gateway.xml 2>/dev/null
+sudo virsh -c qemu:///system define ~/Downloads/Whonix-Gateway.xml
+
+# 3. حذف ملفات الـ Workstation والأرشيف لتوفير المساحة
+rm -f ~/Downloads/Whonix-Workstation* ~/Downloads/Whonix-CLI* ~/Downloads/Whonix-Gateway.xml ~/Downloads/WHONIX_*
+
+# 4. العودة لصدفة fish
+exit
 
