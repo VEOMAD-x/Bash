@@ -88,3 +88,14 @@ bash
 ping -c 3 8.8.8.8
 Use code with caution.
 • النتيجة الصحيحة: يجب أن يفشل الاتصال (100% packet loss)؛ فشل الـ Ping يثبت أن بوابة Whonix تحظر أي اتصال خارج مسار Tor.
+
+printf "<network>\n  <name>Whonix-External</name>\n  <forward mode='nat'/>\n  <bridge name='virbr1' stp='on' delay='0'/>\n  <ip address='10.0.2.2' netmask='255.255.255.0'>\n    <dhcp>\n      <range start='10.0.2.15' end='10.0.2.254'/>\n    </dhcp>\n  </ip>\n</network>\n" > /tmp/Whonix-External.xml
+
+printf "<network>\n  <name>Whonix-Internal</name>\n  <bridge name='virbr2' stp='on' delay='0'/>\n</network>\n" > /tmp/Whonix-Internal.xml
+
+sudo virsh -c qemu:///system net-define /tmp/Whonix-External.xml
+sudo virsh -c qemu:///system net-define /tmp/Whonix-Internal.xml
+sudo virsh -c qemu:///system net-start Whonix-External
+sudo virsh -c qemu:///system net-autostart Whonix-External
+sudo virsh -c qemu:///system net-start Whonix-Internal
+sudo virsh -c qemu:///system net-autostart Whonix-Internal
