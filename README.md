@@ -99,3 +99,35 @@ sudo virsh -c qemu:///system net-start Whonix-External
 sudo virsh -c qemu:///system net-autostart Whonix-External
 sudo virsh -c qemu:///system net-start Whonix-Internal
 sudo virsh -c qemu:///system net-autostart Whonix-Internal
+
+
+
+
+cat << 'EOF' > /tmp/Whonix-External.xml
+<network>
+  <name>Whonix-External</name>
+  <forward mode='nat'/>
+  <bridge name='virbr1' stp='on' delay='0'/>
+  <ip address='10.0.2.2' netmask='255.255.255.0'>
+    <dhcp>
+      <range start='10.0.2.15' end='10.0.2.254'/>
+    </dhcp>
+  </ip>
+</network>
+EOF
+
+cat << 'EOF' > /tmp/Whonix-Internal.xml
+<network>
+  <name>Whonix-Internal</name>
+  <bridge name='virbr2' stp='on' delay='0'/>
+</network>
+EOF
+
+sudo virsh -c qemu:///system net-define /tmp/Whonix-External.xml
+sudo virsh -c qemu:///system net-define /tmp/Whonix-Internal.xml
+sudo virsh -c qemu:///system net-start Whonix-External
+sudo virsh -c qemu:///system net-autostart Whonix-External
+sudo virsh -c qemu:///system net-start Whonix-Internal
+sudo virsh -c qemu:///system net-autostart Whonix-Internal
+
+
